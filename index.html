@@ -1,0 +1,2045 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>สมุดบิลผ่อน</title>
+
+  <!-- Google Fonts: Mitr (หัวข้อ), Sarabun (ฟอร์ม/เนื้อหา), และฟอนต์เสริมสำหรับตกแต่งบิล -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Mali:wght@400;500;600;700&family=Mitr:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- QR Code Generator CDN (สำหรับวาด QR ล็อคยอดลง Canvas แบบคมชัดไม่ติด CORS) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            milk: '#F2E6FA',
+            milkDeep: '#E8D5F5',
+            cardWhite: '#FCF9FE',
+            plum: '#64325E',
+            plumDark: '#51254C',
+            plumSoft: '#7D4A77',
+            lavenderBox: '#EDE1F6',
+            lavenderBorder: '#CBB7DA',
+            lavenderBtn: '#E9DCF5'
+          },
+          fontFamily: {
+            heading: ['Mitr', 'sans-serif'],
+            body: ['Sarabun', 'sans-serif']
+          },
+          boxShadow: {
+            soft: '0 10px 28px rgba(100, 50, 94, 0.11)',
+            btn: '0 8px 20px rgba(100, 50, 94, 0.25)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background: linear-gradient(180deg, #F4E9FC 0%, #ECDDF8 50%, #F1E5FA 100%);
+      color: #552850;
+      min-height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    h1, h2, h3, .font-heading {
+      font-family: 'Mitr', sans-serif;
+    }
+
+    /* ปรับแต่งช่องวันที่ให้สะอาดตาและกดง่ายบนมือถือ/iPad */
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      cursor: pointer;
+      filter: invert(22%) sepia(32%) saturate(1350%) hue-rotate(272deg) brightness(86%) contrast(92%);
+      opacity: 0.85;
+      padding: 4px;
+    }
+
+    /* ซ่อนลูกศรในช่องตัวเลข */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* แอนิเมชันนุ่มนวล */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-purple-200 selection:text-plumDark">
+
+  <!-- Toast Notification แจ้งเตือนมุมบน (ไม่ใช้ alert) -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-sm pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- ภาชนะหลักคอลัมน์เดียวตรงกลาง รองรับ มือถือ iPad และคอมพิวเตอร์ -->
+  <div id="app-shell" class="w-full max-w-[460px] mx-auto px-4 py-5 sm:py-8 min-h-screen flex flex-col">
+
+    <!-- ==================== 1. โครงหลักแอดมิน (Header + Views) ==================== -->
+    <div id="admin-layout" class="flex flex-col flex-1">
+
+      <!-- การ์ดหัวเว็บตามภาพต้นแบบ -->
+      <header class="relative bg-cardWhite rounded-[28px] shadow-soft px-4 py-3.5 sm:px-5 sm:py-4 border border-white/80 mb-5 flex items-center justify-between gap-3">
+        <!-- โลโก้วงกลมซ้าย + ชื่อร้าน/สโลแกน -->
+        <div class="flex items-center gap-3.5 min-w-0 flex-1">
+          <div id="header-logo-container"
+            class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-lavenderBox border-2 border-lavenderBorder flex-shrink-0 flex items-center justify-center overflow-hidden">
+            <!-- แสดงโลโก้ร้าน -->
+          </div>
+          <div class="min-w-0 flex-1">
+            <h1 id="header-shop-name" class="font-heading text-xl sm:text-2xl font-semibold text-plumDark leading-tight truncate">ชื่อร้าน</h1>
+            <p id="header-shop-slogan" class="font-heading text-xs sm:text-sm text-plumSoft leading-snug truncate mt-0.5">สโลแกนร้าน</p>
+          </div>
+        </div>
+
+        <!-- ดาวตกแต่งน่ารักแบบภาพต้นแบบ -->
+        <div class="hidden sm:flex items-center gap-1 mr-1 opacity-70 pointer-events-none" aria-hidden="true">
+          <svg class="w-4 h-4 text-plumSoft -mt-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l2.2 5.4L20 9.2l-4.4 3.8 1.3 5.8L12 15.8l-4.9 3 1.3-5.8L4 9.2l5.8-.8L12 3z" />
+          </svg>
+          <svg class="w-3 h-3 text-plumSoft mt-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l2.2 5.4L20 9.2l-4.4 3.8 1.3 5.8L12 15.8l-4.9 3 1.3-5.8L4 9.2l5.8-.8L12 3z" />
+          </svg>
+        </div>
+
+        <!-- ปุ่มเมนูวงกลมด้านขวา -->
+        <button id="btn-menu-toggle" type="button" aria-label="เปิดเมนู"
+          class="w-12 h-12 rounded-full bg-lavenderBtn hover:bg-milkDeep border border-lavenderBorder flex-shrink-0 flex items-center justify-center text-plumDark active:scale-95 transition">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="5" y1="7" x2="19" y2="7" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+            <line x1="5" y1="17" x2="19" y2="17" />
+          </svg>
+        </button>
+
+        <!-- ดรอปดาวน์เมนู -->
+        <nav id="admin-menu-dropdown"
+          class="hidden absolute right-3 top-[calc(100%+10px)] z-40 w-60 bg-cardWhite rounded-3xl shadow-soft border border-lavenderBorder/80 p-2 animate-fade-up">
+          <button type="button" data-nav="create-bill"
+            class="nav-item w-full text-left px-4 py-3 rounded-2xl font-heading text-sm font-medium text-plumDark hover:bg-lavenderBox transition flex items-center gap-3">
+            <span class="w-7 h-7 rounded-full bg-lavenderBox flex items-center justify-center text-plum">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            </span>
+            เปิดบิล
+          </button>
+          <button type="button" data-nav="customers"
+            class="nav-item w-full text-left px-4 py-3 rounded-2xl font-heading text-sm font-medium text-plumDark hover:bg-lavenderBox transition flex items-center gap-3">
+            <span class="w-7 h-7 rounded-full bg-lavenderBox flex items-center justify-center text-plum">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </span>
+            รายชื่อลูกค้า
+          </button>
+          <button type="button" data-nav="settings"
+            class="nav-item w-full text-left px-4 py-3 rounded-2xl font-heading text-sm font-medium text-plumDark hover:bg-lavenderBox transition flex items-center gap-3">
+            <span class="w-7 h-7 rounded-full bg-lavenderBox flex items-center justify-center text-plum">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </span>
+            ตั้งค่าร้านและแบบบิล
+          </button>
+        </nav>
+      </header>
+
+      <!-- ==================== หน้าย่อย A: เปิดบิล (หน้าหลักตามภาพต้นแบบ) ==================== -->
+      <main id="view-create-bill" class="animate-fade-up">
+        <div class="bg-cardWhite rounded-[36px] shadow-soft px-5 py-6 sm:px-7 sm:py-7 border border-white/80">
+          <div class="flex items-center justify-between mb-5">
+            <h2 class="font-heading text-2xl font-semibold text-plumDark">กรอกข้อมูลลูกค้า</h2>
+            <button type="button" id="btn-reset-bill-form" class="hidden text-xs font-semibold text-plumSoft hover:text-plumDark underline">
+              + เปิดบิลใหม่
+            </button>
+          </div>
+
+          <form id="create-bill-form" class="space-y-4" novalidate>
+            <!-- ชื่อลูกค้า -->
+            <div>
+              <label for="input-customer-name" class="block text-sm font-bold text-plumDark mb-1.5">ชื่อลูกค้า <span class="text-rose-500">*</span></label>
+              <input id="input-customer-name" type="text" required placeholder="เช่น น้องมิ้นท์"
+                class="w-full px-4 py-3 rounded-xl bg-white border border-lavenderBorder text-plumDark text-base focus:outline-none focus:ring-2 focus:ring-plum/30 focus:border-plum transition" />
+            </div>
+
+            <!-- รายการ -->
+            <div>
+              <label for="input-item-name" class="block text-sm font-bold text-plumDark mb-1.5">รายการ <span class="text-rose-500">*</span></label>
+              <input id="input-item-name" type="text" required placeholder="เช่น กระเป๋าสะพายสีชมพู"
+                class="w-full px-4 py-3 rounded-xl bg-white border border-lavenderBorder text-plumDark text-base focus:outline-none focus:ring-2 focus:ring-plum/30 focus:border-plum transition" />
+            </div>
+
+            <!-- ราคาเต็ม -->
+            <div>
+              <label for="input-full-price" class="block text-sm font-bold text-plumDark mb-1.5">ราคาเต็ม <span class="text-rose-500">*</span></label>
+              <input id="input-full-price" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="1,000.00"
+                class="w-full px-4 py-3 rounded-xl bg-white border border-lavenderBorder text-plumDark text-base font-semibold focus:outline-none focus:ring-2 focus:ring-plum/30 focus:border-plum transition" />
+            </div>
+
+            <!-- เปิดบิล -->
+            <div>
+              <label for="input-deposit-amount" class="block text-sm font-bold text-plumDark mb-1.5">เปิดบิล</label>
+              <input id="input-deposit-amount" type="number" step="0.01" min="0" inputmode="decimal" placeholder="200.00"
+                class="w-full px-4 py-3 rounded-xl bg-white border border-lavenderBorder text-plumDark text-base font-semibold focus:outline-none focus:ring-2 focus:ring-plum/30 focus:border-plum transition" />
+            </div>
+
+            <!-- วันที่เปิดบิล -->
+            <div>
+              <label for="input-opened-at" class="block text-sm font-bold text-plumDark mb-1.5">วันที่เปิดบิล <span class="text-rose-500">*</span></label>
+              <input id="input-opened-at" type="date" required
+                class="w-full px-4 py-3 rounded-xl bg-white border border-lavenderBorder text-plumDark text-base focus:outline-none focus:ring-2 focus:ring-plum/30 focus:border-plum transition" />
+            </div>
+
+            <!-- กล่องยอดคงเหลือ คำนวณทันที -->
+            <div class="mt-2 bg-lavenderBox rounded-2xl px-5 py-4 flex items-center justify-between gap-2">
+              <span class="font-heading text-base sm:text-lg font-medium text-plumDark">ยอดคงเหลือ</span>
+              <span id="display-initial-installment" class="font-heading text-xl sm:text-2xl font-semibold text-plumDark">฿0.00</span>
+            </div>
+
+            <!-- ข้อความเตือนตรวจสอบยอด -->
+            <p id="create-bill-error" class="hidden text-sm text-rose-600 font-semibold px-1"></p>
+
+            <!-- ปุ่มบันทึกบิลในกรอบการ์ด -->
+            <div class="pt-1">
+              <button id="btn-save-bill" type="submit"
+                class="w-full py-3.5 rounded-2xl bg-white hover:bg-lavenderBox/60 border-2 border-plum text-plumDark font-heading text-lg font-medium active:scale-[0.99] transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                <span>บันทึกบิล</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- แถบสถานะเมื่อบันทึกบิลสำเร็จ -->
+          <div id="saved-bill-quick-actions" class="hidden mt-4 pt-4 border-t border-lavenderBorder/50 space-y-2.5 animate-fade-up">
+            <div class="flex items-center justify-between text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5">
+              <span class="font-semibold">บันทึกบิลสำเร็จแล้ว พร้อมดาวน์โหลดบิล</span>
+              <button type="button" id="btn-open-saved-detail" class="underline font-bold text-plumDark">ดูรายละเอียด / ลิงก์ลูกค้า</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ปุ่มสีม่วงพลัม "ดาวน์โหลดบิล" ตรงกลางใต้การ์ด -->
+        <div class="mt-6 flex justify-center">
+          <button id="btn-main-download-bill" type="button" disabled
+            class="px-8 py-3.5 min-w-[230px] rounded-[22px] bg-plum hover:bg-plumDark text-white font-heading text-lg font-medium shadow-btn active:scale-[0.98] transition flex items-center justify-center gap-2.5 disabled:opacity-45 disabled:shadow-none disabled:cursor-not-allowed">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v12m0 0l-4-4m4 4l4-4" />
+              <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
+            </svg>
+            <span>ดาวน์โหลดบิล</span>
+          </button>
+        </div>
+      </main>
+
+      <!-- ==================== หน้าย่อย B: รายชื่อลูกค้า ==================== -->
+      <section id="view-customers" class="hidden animate-fade-up space-y-4">
+        <div class="bg-cardWhite rounded-[32px] shadow-soft p-5 sm:p-6 border border-white/80">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-heading text-2xl font-semibold text-plumDark">รายชื่อลูกค้า</h2>
+            <span id="customers-count-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-lavenderBox text-plumDark">0 บิล</span>
+          </div>
+
+          <!-- ช่องค้นหาด้วยชื่อลูกค้าหรือชื่อรายการ -->
+          <div class="relative mb-4">
+            <svg class="w-5 h-5 text-plumSoft absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="7" /><path stroke-linecap="round" d="M20 20l-3.5-3.5" />
+            </svg>
+            <input id="input-search-bills" type="search" placeholder="ค้นหาชื่อลูกค้า หรือชื่อรายการ..."
+              class="w-full pl-11 pr-4 py-3 rounded-2xl bg-white border border-lavenderBorder text-plumDark text-sm focus:outline-none focus:ring-2 focus:ring-plum/30 focus:border-plum transition" />
+          </div>
+
+          <!-- รายการบิล -->
+          <div id="bills-list-container" class="space-y-3">
+            <!-- เติมข้อมูลด้วย JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== หน้าย่อย C: รายละเอียดบิล & บันทึกงวด ==================== -->
+      <section id="view-bill-detail" class="hidden animate-fade-up space-y-4">
+        <button type="button" id="btn-back-to-customers"
+          class="inline-flex items-center gap-1.5 text-sm font-semibold text-plumDark hover:text-plum transition px-1">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          กลับไปรายชื่อลูกค้า
+        </button>
+
+        <!-- การ์ดสรุปบิล -->
+        <div class="bg-cardWhite rounded-[32px] shadow-soft p-5 sm:p-6 border border-white/80 space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span id="detail-status-badge" class="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-lavenderBox text-plumDark mb-1.5">กำลังผ่อน</span>
+              <h2 id="detail-customer-name" class="font-heading text-2xl font-semibold text-plumDark leading-tight">-</h2>
+              <p id="detail-item-name" class="text-sm text-plumSoft mt-0.5">-</p>
+            </div>
+            <button type="button" id="btn-detail-download-bill"
+              class="flex-shrink-0 px-4 py-2.5 rounded-2xl bg-plum hover:bg-plumDark text-white font-heading text-xs font-medium shadow-sm flex items-center gap-1.5 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+              ดาวน์โหลดบิล
+            </button>
+          </div>
+
+          <!-- ตารางตัวเลขสรุป -->
+          <div class="grid grid-cols-2 gap-2.5 text-sm">
+            <div class="col-span-2 bg-white rounded-2xl p-3 border border-lavenderBorder/60">
+              <p class="text-xs text-plumSoft">วันที่เปิดบิล</p>
+              <p id="detail-opened-at" class="font-bold text-plumDark mt-0.5">-</p>
+            </div>
+            <div class="bg-white rounded-2xl p-3 border border-lavenderBorder/60">
+              <p class="text-xs text-plumSoft">ราคาเต็ม</p>
+              <p id="detail-full-price" class="font-bold text-plumDark mt-0.5">฿0.00</p>
+            </div>
+            <div class="bg-white rounded-2xl p-3 border border-lavenderBorder/60">
+              <p class="text-xs text-plumSoft">เปิดบิล</p>
+              <p id="detail-deposit-amount" class="font-bold text-plumDark mt-0.5">฿0.00</p>
+            </div>
+          </div>
+
+          <!-- กล่องยอดคงเหลือเด่นชัด -->
+          <div class="bg-lavenderBox rounded-2xl px-5 py-4 flex items-center justify-between">
+            <div>
+              <p class="font-heading text-base font-medium text-plumDark">ยอดคงเหลือ</p>
+              <p id="detail-paid-summary" class="text-xs text-plumSoft">ชำระงวดแล้ว ฿0.00</p>
+            </div>
+            <span id="detail-remaining-balance" class="font-heading text-2xl font-semibold text-plumDark">฿0.00</span>
+          </div>
+
+          <!-- ลิงก์ดูยอดสำหรับลูกค้า (รองรับแตะค้างคัดลอกบน iPad) -->
+          <div class="bg-white rounded-2xl p-4 border border-lavenderBorder/80 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-heading text-sm font-medium text-plumDark">ลิงก์ดูยอดสำหรับลูกค้า</span>
+              <a id="detail-customer-link-preview" href="#" target="_blank" rel="noopener" class="text-xs font-semibold text-plum underline">เปิดดูหน้าลูกค้า</a>
+            </div>
+            <input id="detail-customer-link-input" type="text" readonly
+              class="w-full px-3 py-2.5 rounded-xl bg-milk/50 border border-lavenderBorder text-xs text-plumDark select-all focus:outline-none focus:ring-2 focus:ring-plum/30" />
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] text-plumSoft">แตะค้างที่ช่องด้านบนเพื่อคัดลอกบน iPad ได้</span>
+              <button type="button" id="btn-copy-customer-link"
+                class="px-4 py-2 rounded-xl bg-plum hover:bg-plumDark text-white text-xs font-heading font-medium active:scale-95 transition">
+                คัดลอกลิงก์ดูยอด
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- การ์ดบันทึกการชำระงวดเพิ่ม -->
+        <div id="add-payment-card" class="bg-cardWhite rounded-[32px] shadow-soft p-5 sm:p-6 border border-white/80">
+          <h3 class="font-heading text-lg font-semibold text-plumDark mb-3">บันทึกการรับชำระงวดเพิ่ม</h3>
+          <form id="add-payment-form" class="space-y-3" novalidate>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="payment-amount" class="block text-xs font-bold text-plumDark mb-1">จำนวนเงินที่รับชำระ (บาท) *</label>
+                <input id="payment-amount" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="300.00"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-lavenderBorder text-plumDark text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-plum/30" />
+              </div>
+              <div>
+                <label for="payment-date" class="block text-xs font-bold text-plumDark mb-1">วันที่รับชำระ *</label>
+                <input id="payment-date" type="date" required
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-lavenderBorder text-plumDark text-sm focus:outline-none focus:ring-2 focus:ring-plum/30" />
+              </div>
+            </div>
+            <div>
+              <label for="payment-note" class="block text-xs font-bold text-plumDark mb-1">หมายเหตุ (ไม่บังคับ)</label>
+              <input id="payment-note" type="text" placeholder="เช่น โอนเข้าบัญชี งวดที่ 1"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-lavenderBorder text-plumDark text-sm focus:outline-none focus:ring-2 focus:ring-plum/30" />
+            </div>
+            <p id="payment-error" class="hidden text-xs text-rose-600 font-semibold"></p>
+            <button id="btn-save-payment" type="submit"
+              class="w-full py-3 rounded-2xl bg-plum hover:bg-plumDark text-white font-heading text-base font-medium shadow-sm active:scale-[0.99] transition disabled:opacity-50">
+              บันทึกยอดชำระ
+            </button>
+          </form>
+        </div>
+
+        <!-- การ์ดประวัติการชำระแต่ละงวด -->
+        <div class="bg-cardWhite rounded-[32px] shadow-soft p-5 sm:p-6 border border-white/80">
+          <h3 class="font-heading text-lg font-semibold text-plumDark mb-3">ประวัติการชำระแต่ละงวด</h3>
+          <div id="detail-payments-list" class="space-y-2.5">
+            <!-- เติมด้วย JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== หน้าย่อย D: ตั้งค่าร้านและแบบบิล ==================== -->
+      <section id="view-settings" class="hidden animate-fade-up space-y-5">
+        <div class="bg-cardWhite rounded-[32px] shadow-soft p-5 sm:p-6 border border-white/80">
+          <h2 class="font-heading text-2xl font-semibold text-plumDark mb-4">ตั้งค่าร้านและแบบบิล</h2>
+
+          <form id="settings-form" class="space-y-4">
+            <!-- โลโก้ร้าน -->
+            <div class="flex items-center gap-4 p-3.5 rounded-2xl bg-milk/50 border border-lavenderBorder/60">
+              <div id="settings-logo-preview" class="w-16 h-16 rounded-full bg-lavenderBox border-2 border-lavenderBorder flex-shrink-0 flex items-center justify-center overflow-hidden"></div>
+              <div class="flex-1 min-w-0 space-y-2">
+                <label class="block text-xs font-bold text-plumDark">โลโก้ร้าน (PNG/JPG)</label>
+                <div class="flex flex-wrap gap-2">
+                  <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-plum text-white text-xs font-heading hover:bg-plumDark transition">
+                    อัปโหลดรูปโลโก้
+                    <input id="setting-logo-file" type="file" accept="image/*" class="hidden" />
+                  </label>
+                  <button type="button" id="btn-reset-logo" class="px-3 py-1.5 rounded-xl bg-white border border-lavenderBorder text-xs font-semibold text-plumDark hover:bg-lavenderBox transition">
+                    ใช้โลโก้เริ่มต้น
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ชื่อร้านและสโลแกน -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="setting-shop-name" class="block text-xs font-bold text-plumDark mb-1">ชื่อร้าน</label>
+                <input id="setting-shop-name" type="text" placeholder="เช่น ร้านกระต่ายม่วง"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-lavenderBorder text-plumDark text-sm focus:outline-none focus:ring-2 focus:ring-plum/30" />
+              </div>
+              <div>
+                <label for="setting-shop-slogan" class="block text-xs font-bold text-plumDark mb-1">สโลแกนร้าน</label>
+                <input id="setting-shop-slogan" type="text" placeholder="เช่น ผ่อนง่าย สบายใจ"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-lavenderBorder text-plumDark text-sm focus:outline-none focus:ring-2 focus:ring-plum/30" />
+              </div>
+            </div>
+
+            <!-- ข้อมูลบัญชีธนาคารสำหรับ QR ล็อคยอด -->
+            <div class="p-4 rounded-2xl bg-white border border-lavenderBorder/80 space-y-3">
+              <p class="font-heading text-sm font-medium text-plumDark">ข้อมูลบัญชีธนาคารสำหรับสร้าง QR ล็อคยอด</p>
+              <div>
+                <label for="setting-bank-code" class="block text-xs font-bold text-plumDark mb-1">เลือกธนาคาร</label>
+                <select id="setting-bank-code"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-milk/30 border border-lavenderBorder text-plumDark text-sm focus:outline-none focus:ring-2 focus:ring-plum/30">
+                  <option value="004">ธนาคารกสิกรไทย (KBANK)</option>
+                  <option value="014">ธนาคารไทยพาณิชย์ (SCB)</option>
+                  <option value="006">ธนาคารกรุงไทย (KTB)</option>
+                  <option value="002">ธนาคารกรุงเทพ (BBL)</option>
+                  <option value="025">ธนาคารกรุงศรีอยุธยา (BAY)</option>
+                  <option value="011">ธนาคารทหารไทยธนชาต (ttb)</option>
+                  <option value="030">ธนาคารออมสิน (GSB)</option>
+                  <option value="034">ธนาคาร ธ.ก.ส. (BAAC)</option>
+                  <option value="069">ธนาคารเกียรตินาคินภัทร (KKP)</option>
+                  <option value="022">ธนาคารซีไอเอ็มบี ไทย (CIMB)</option>
+                  <option value="024">ธนาคารยูโอบี (UOB)</option>
+                  <option value="067">ธนาคารทิสโก้ (TISCO)</option>
+                  <option value="073">ธนาคารแลนด์ แอนด์ เฮ้าส์ (LH Bank)</option>
+                </select>
+              </div>
+              <div>
+                <label for="setting-bank-account" class="block text-xs font-bold text-plumDark mb-1">เลขบัญชีธนาคาร (ตัวเลข 10–15 หลัก)</label>
+                <input id="setting-bank-account" type="text" inputmode="numeric" placeholder="เช่น 1234567890"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-milk/30 border border-lavenderBorder text-plumDark text-sm focus:outline-none focus:ring-2 focus:ring-plum/30" />
+              </div>
+              <div>
+                <label for="setting-promptpay-name" class="block text-xs font-bold text-plumDark mb-1">ชื่อบัญชีที่แสดงใต้ QR</label>
+                <input id="setting-promptpay-name" type="text" placeholder="เช่น น.ส.ใจดี มีสุข"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-milk/30 border border-lavenderBorder text-plumDark text-sm focus:outline-none focus:ring-2 focus:ring-plum/30" />
+              </div>
+            </div>
+
+            <!-- สีและฟอนต์บิล -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="setting-bg-color" class="block text-xs font-bold text-plumDark mb-1">สีพื้นหลังบิล</label>
+                <div class="flex items-center gap-2 bg-white border border-lavenderBorder rounded-xl px-2.5 py-1.5">
+                  <input id="setting-bg-color" type="color" value="#F4E9FC" class="w-8 h-8 rounded-lg border-0 cursor-pointer bg-transparent" />
+                  <span id="label-bg-color" class="text-xs font-mono text-plumDark">#F4E9FC</span>
+                </div>
+              </div>
+              <div>
+                <label for="setting-header-color" class="block text-xs font-bold text-plumDark mb-1">สีหัวบิล</label>
+                <div class="flex items-center gap-2 bg-white border border-lavenderBorder rounded-xl px-2.5 py-1.5">
+                  <input id="setting-header-color" type="color" value="#64325E" class="w-8 h-8 rounded-lg border-0 cursor-pointer bg-transparent" />
+                  <span id="label-header-color" class="text-xs font-mono text-plumDark">#64325E</span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label for="setting-font-family" class="block text-xs font-bold text-plumDark mb-1">ฟอนต์ในรูปบิล</label>
+              <select id="setting-font-family"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-lavenderBorder text-plumDark text-sm focus:outline-none focus:ring-2 focus:ring-plum/30">
+                <option value="Mitr">Mitr (หัวกลม น่ารัก อ่านง่าย)</option>
+                <option value="Sarabun">Sarabun (ทางการ ชัดเจน)</option>
+                <option value="Prompt">Prompt (ทันสมัย เรียบหรู)</option>
+                <option value="Kanit">Kanit (คมชัด โมเดิร์น)</option>
+                <option value="Mali">Mali (ลายมือน่ารัก)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="setting-footer-text" class="block text-xs font-bold text-plumDark mb-1">ข้อความท้ายบิล</label>
+              <textarea id="setting-footer-text" rows="2" placeholder="ขอบคุณที่อุดหนุนนะคะ สามารถเก็บภาพนี้ไว้เป็นหลักฐานได้เลยค่ะ"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-lavenderBorder text-plumDark text-sm focus:outline-none focus:ring-2 focus:ring-plum/30"></textarea>
+            </div>
+
+            <button id="btn-save-settings" type="submit"
+              class="w-full py-3.5 rounded-2xl bg-plum hover:bg-plumDark text-white font-heading text-base font-medium shadow-btn active:scale-[0.99] transition disabled:opacity-50">
+              บันทึกการตั้งค่าร้านและแบบบิล
+            </button>
+          </form>
+        </div>
+
+        <!-- ตัวอย่างรูปบิลแบบเรียลไทม์ -->
+        <div class="bg-cardWhite rounded-[32px] shadow-soft p-5 sm:p-6 border border-white/80">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-heading text-lg font-semibold text-plumDark">ตัวอย่างรูปบิล</h3>
+            <span class="text-xs text-plumSoft">อัปเดตทันทีตามที่ปรับ</span>
+          </div>
+          <div class="rounded-2xl overflow-hidden border border-lavenderBorder bg-white flex justify-center p-2">
+            <canvas id="settings-bill-preview-canvas" class="w-full h-auto max-w-[360px] rounded-xl"></canvas>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== 2. หน้าลูกค้าดูยอด (อ่านอย่างเดียว ไม่ต้องล็อกอิน) ==================== -->
+    <section id="view-customer-public" class="hidden animate-fade-up flex-1 flex flex-col">
+      <!-- หัวร้านแบบอ่านอย่างเดียว -->
+      <div class="bg-cardWhite rounded-[28px] shadow-soft px-5 py-4 border border-white/80 mb-5 flex items-center gap-3.5">
+        <div id="pub-logo-container" class="w-14 h-14 rounded-full bg-lavenderBox border-2 border-lavenderBorder flex-shrink-0 flex items-center justify-center overflow-hidden"></div>
+        <div class="min-w-0 flex-1">
+          <h1 id="pub-shop-name" class="font-heading text-xl font-semibold text-plumDark truncate">สมุดบิลผ่อน</h1>
+          <p id="pub-shop-slogan" class="font-heading text-xs text-plumSoft truncate">ตรวจสอบยอดผ่อนของคุณ</p>
+        </div>
+      </div>
+
+      <!-- สถานะโหลด / ข้อผิดพลาด -->
+      <div id="pub-loading" class="bg-cardWhite rounded-[32px] shadow-soft p-8 text-center">
+        <p class="font-heading text-plumDark">กำลังโหลดข้อมูลบิลล่าสุด...</p>
+      </div>
+
+      <div id="pub-error" class="hidden bg-cardWhite rounded-[32px] shadow-soft p-8 text-center space-y-2">
+        <p class="font-heading text-xl text-rose-700">ไม่พบข้อมูลบิลนี้</p>
+        <p class="text-sm text-plumSoft">ลิงก์อาจไม่ถูกต้องหรือถูกยกเลิก กรุณาติดต่อร้านค้าเพื่อขอลิงก์ใหม่อีกครั้ง</p>
+      </div>
+
+      <!-- ข้อมูลบิลลูกค้า -->
+      <div id="pub-content" class="hidden space-y-4">
+        <div class="bg-cardWhite rounded-[34px] shadow-soft p-6 border border-white/80 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-plumSoft">สรุปรายการผ่อน (อ่านอย่างเดียว)</span>
+            <span id="pub-status-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-lavenderBox text-plumDark">กำลังผ่อน</span>
+          </div>
+
+          <div>
+            <p class="text-xs text-plumSoft">ชื่อลูกค้า</p>
+            <h2 id="pub-customer-name" class="font-heading text-2xl font-semibold text-plumDark">-</h2>
+          </div>
+
+          <div class="bg-milk/50 rounded-2xl p-4 space-y-2 text-sm">
+            <div class="flex justify-between gap-2">
+              <span class="text-plumSoft">รายการ</span>
+              <span id="pub-item-name" class="font-bold text-plumDark text-right">-</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-plumSoft">วันที่เปิดบิล</span>
+              <span id="pub-opened-at" class="font-semibold text-plumDark">-</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-plumSoft">ราคาเต็ม</span>
+              <span id="pub-full-price" class="font-semibold text-plumDark">฿0.00</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-plumSoft">เปิดบิล</span>
+              <span id="pub-deposit-amount" class="font-semibold text-plumDark">฿0.00</span>
+            </div>
+          </div>
+
+          <!-- ยอดคงเหลือล่าสุด -->
+          <div class="bg-plum rounded-2xl px-5 py-4 text-white flex items-center justify-between">
+            <div>
+              <p class="font-heading text-base">ยอดคงเหลือล่าสุด</p>
+              <p id="pub-paid-total" class="text-xs text-purple-200">ชำระงวดสะสม ฿0.00</p>
+            </div>
+            <span id="pub-remaining-balance" class="font-heading text-2xl font-semibold">฿0.00</span>
+          </div>
+        </div>
+
+        <!-- ประวัติการผ่อน -->
+        <div class="bg-cardWhite rounded-[32px] shadow-soft p-6 border border-white/80">
+          <h3 class="font-heading text-lg font-semibold text-plumDark mb-3">ประวัติการผ่อนชำระ</h3>
+          <div id="pub-payments-list" class="space-y-2.5"></div>
+        </div>
+
+        <p id="pub-footer-text" class="text-center text-xs text-plumSoft px-4 pb-4"></p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== MODAL: ดาวน์โหลดรูปบิล (เลือกแบบไม่มี QR / พร้อม QR) ==================== -->
+  <div id="modal-download-bill" class="hidden fixed inset-0 z-50 bg-plumDark/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-cardWhite w-full max-w-[460px] max-h-[92vh] overflow-y-auto rounded-t-[32px] sm:rounded-[32px] shadow-2xl p-5 sm:p-6 border border-white animate-fade-up">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-heading text-xl font-semibold text-plumDark">ดาวน์โหลดรูปบิล (PNG)</h3>
+        <button type="button" id="btn-close-download-modal" class="w-9 h-9 rounded-full bg-lavenderBox text-plumDark flex items-center justify-center hover:bg-milkDeep transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- ตัวเลือกรูปแบบ -->
+      <div class="grid grid-cols-2 gap-2.5 mb-4">
+        <button type="button" id="mode-btn-info-only"
+          class="py-3 px-3 rounded-2xl border-2 border-plum bg-lavenderBox text-plumDark font-heading text-sm font-medium transition">
+          ข้อมูลอย่างเดียว
+        </button>
+        <button type="button" id="mode-btn-with-qr"
+          class="py-3 px-3 rounded-2xl border-2 border-lavenderBorder bg-white text-plumSoft font-heading text-sm font-medium transition">
+          ข้อมูลพร้อม QR
+        </button>
+      </div>
+
+      <!-- ช่องกรอกจำนวนเงินเรียกเก็บสำหรับ QR -->
+      <div id="qr-amount-section" class="hidden mb-4 p-4 rounded-2xl bg-white border border-lavenderBorder space-y-2">
+        <label for="input-qr-charge-amount" class="block text-xs font-bold text-plumDark">
+          จำนวนเงินที่จะเรียกเก็บในครั้งนี้ (บาท)
+        </label>
+        <input id="input-qr-charge-amount" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="เช่น 300.00"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-milk/40 border border-lavenderBorder text-plumDark font-bold text-base focus:outline-none focus:ring-2 focus:ring-plum/30" />
+        <p class="text-[11px] text-plumSoft">
+          * การสร้าง QR เพื่อเรียกเก็บเงิน <strong>ไม่เปลี่ยนยอดคงเหลือ</strong> ยอดจะลดลงเมื่อแอดมินบันทึกรับชำระแล้วเท่านั้น
+        </p>
+        <p id="qr-warning-no-promptpay" class="hidden text-xs text-rose-600 font-semibold">
+          กรุณาตั้งค่าธนาคารและเลขบัญชีธนาคารในเมนู “ตั้งค่าร้านและแบบบิล” ก่อนสร้าง QR
+        </p>
+      </div>
+
+      <!-- ตัวอย่างบิลก่อนดาวน์โหลด -->
+      <div class="rounded-2xl overflow-hidden border border-lavenderBorder bg-white p-2 flex justify-center mb-4">
+        <canvas id="download-bill-preview-canvas" class="w-full h-auto max-w-[350px] rounded-xl"></canvas>
+      </div>
+
+      <!-- ปุ่มดาวน์โหลดจริง -->
+      <button id="btn-confirm-download-png" type="button"
+        class="w-full py-3.5 rounded-2xl bg-plum hover:bg-plumDark text-white font-heading text-base font-medium shadow-btn active:scale-[0.99] transition flex items-center justify-center gap-2">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+        <span>บันทึกรูปบิล PNG</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT APPLICATION ==================== -->
+  <script>
+    /*************************************************************************
+     * 1. ค่าตั้งต้น (จัดเก็บข้อมูลในเครื่อง localStorage ยังไม่เชื่อมฐานข้อมูล)
+     *************************************************************************/
+    const LS_DEMO_DB_KEY = 'installment_book_demo_db_v1';
+    const DEFAULT_LOGO_URL = 'https://i.postimg.cc/V6Jc9rvv/mi-m-ch-x-64-20261119072840.png';
+
+    const THAI_BANKS = {
+      '004': 'ธนาคารกสิกรไทย (KBANK)',
+      '014': 'ธนาคารไทยพาณิชย์ (SCB)',
+      '006': 'ธนาคารกรุงไทย (KTB)',
+      '002': 'ธนาคารกรุงเทพ (BBL)',
+      '025': 'ธนาคารกรุงศรีอยุธยา (BAY)',
+      '011': 'ธนาคารทหารไทยธนชาต (ttb)',
+      '030': 'ธนาคารออมสิน (GSB)',
+      '034': 'ธนาคาร ธ.ก.ส. (BAAC)',
+      '069': 'ธนาคารเกียรตินาคินภัทร (KKP)',
+      '022': 'ธนาคารซีไอเอ็มบี ไทย (CIMB)',
+      '024': 'ธนาคารยูโอบี (UOB)',
+      '067': 'ธนาคารทิสโก้ (TISCO)',
+      '073': 'ธนาคารแลนด์ แอนด์ เฮ้าส์ (LH Bank)'
+    };
+
+    // โลโก้สำรองกรณีโหลดรูปจากลิงก์ไม่ได้
+    const DEFAULT_BUNNY_SVG = `
+      <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+        <rect width="120" height="120" fill="#EDE0F7"/>
+        <ellipse cx="44" cy="38" rx="11" ry="26" fill="#FFFFFF" stroke="#5A2D54" stroke-width="3.2"/>
+        <ellipse cx="44" cy="40" rx="5.5" ry="17" fill="#F8C8DC"/>
+        <ellipse cx="76" cy="38" rx="11" ry="26" fill="#FFFFFF" stroke="#5A2D54" stroke-width="3.2"/>
+        <ellipse cx="76" cy="40" rx="5.5" ry="17" fill="#F8C8DC"/>
+        <line x1="94" y1="26" x2="101" y2="20" stroke="#5A2D54" stroke-width="3" stroke-linecap="round"/>
+        <line x1="98" y1="35" x2="106" y2="33" stroke="#5A2D54" stroke-width="3" stroke-linecap="round"/>
+        <line x1="96" y1="45" x2="103" y2="47" stroke="#5A2D54" stroke-width="3" stroke-linecap="round"/>
+        <ellipse cx="60" cy="78" rx="33" ry="29" fill="#FFFFFF" stroke="#5A2D54" stroke-width="3.2"/>
+        <circle cx="48" cy="75" r="3.6" fill="#5A2D54"/>
+        <circle cx="72" cy="75" r="3.6" fill="#5A2D54"/>
+        <ellipse cx="38" cy="83" rx="6" ry="3.8" fill="#F9B5D0" opacity="0.85"/>
+        <ellipse cx="82" cy="83" rx="6" ry="3.8" fill="#F9B5D0" opacity="0.85"/>
+        <path d="M56 80 Q60 84 64 80" fill="none" stroke="#5A2D54" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M60 82 L60 85" stroke="#5A2D54" stroke-width="2.2" stroke-linecap="round"/>
+        <ellipse cx="38" cy="102" rx="10" ry="7" fill="#FFFFFF" stroke="#5A2D54" stroke-width="3"/>
+        <ellipse cx="82" cy="102" rx="10" ry="7" fill="#FFFFFF" stroke="#5A2D54" stroke-width="3"/>
+      </svg>
+    `;
+
+    const DEFAULT_SETTINGS = {
+      shop_name: 'ชื่อร้าน',
+      shop_slogan: 'สโลแกนร้าน',
+      logo_data_url: DEFAULT_LOGO_URL,
+      bank_code: '004',
+      bank_account: '',
+      promptpay_name: 'ชื่อบัญชีร้านค้า',
+      bill_bg_color: '#F4E9FC',
+      bill_header_color: '#64325E',
+      bill_font_family: 'Mitr',
+      bill_footer_text: 'ขอบคุณที่อุดหนุนนะคะ สามารถเก็บภาพนี้ไว้เป็นหลักฐานได้เลยค่ะ'
+    };
+
+    /*************************************************************************
+     * 2. สถานะแอปพลิเคชัน (Application State)
+     *************************************************************************/
+    const state = {
+      settings: { ...DEFAULT_SETTINGS },
+      bills: [],
+      lastSavedBill: null,
+      activeDetailBill: null,
+      downloadTargetBill: null,
+      downloadMode: 'info', // 'info' | 'qr'
+      isSubmittingBill: false,
+      isSubmittingPayment: false
+    };
+
+    /*************************************************************************
+     * 3. ฟังก์ชันช่วยเหลือทั่วไป (Formatting, Math, Toast, Copy)
+     *************************************************************************/
+    function roundMoney(num) {
+      const n = Number(num);
+      if (!Number.isFinite(n)) return 0;
+      return Math.round(n * 100) / 100;
+    }
+
+    function formatBaht(num) {
+      return '฿' + roundMoney(num).toLocaleString('th-TH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatThaiDate(isoDate) {
+      if (!isoDate) return '-';
+      const parts = String(isoDate).slice(0, 10).split('-');
+      if (parts.length !== 3) return isoDate;
+      const year = parseInt(parts[0], 10);
+      const monthIdx = parseInt(parts[1], 10) - 1;
+      const day = parseInt(parts[2], 10);
+      const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      if (monthIdx < 0 || monthIdx > 11) return isoDate;
+      return `${day} ${months[monthIdx]} ${year + 543}`;
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function generateSecureToken() {
+      const arr = new Uint8Array(18);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(arr);
+      } else {
+        for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
+      }
+      return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const palette = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'info'
+          ? 'bg-plumDark text-white'
+          : 'bg-emerald-600 text-white';
+      el.className = `${palette} px-4 py-3 rounded-2xl shadow-lg text-sm font-medium text-center animate-fade-up pointer-events-auto`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function computeBillNumbers(bill) {
+      const fullPrice = roundMoney(bill.full_price);
+      const deposit = roundMoney(bill.deposit_amount);
+      const initialInstallment = roundMoney(fullPrice - deposit);
+      const payments = Array.isArray(bill.payments) ? bill.payments : [];
+      const paidInstallments = roundMoney(payments.reduce((sum, p) => sum + roundMoney(p.amount), 0));
+      const remaining = roundMoney(Math.max(0, initialInstallment - paidInstallments));
+      return { fullPrice, deposit, initialInstallment, paidInstallments, remaining };
+    }
+
+    function buildCustomerShareUrl(token) {
+      const base = `${window.location.origin}${window.location.pathname}`;
+      return `${base}?token=${encodeURIComponent(token)}`;
+    }
+
+    // คัดลอกข้อความด้วย document.execCommand('copy') เพื่อรองรับ iFrame และ iPad
+    function copyInputValue(inputEl) {
+      try {
+        inputEl.focus();
+        inputEl.select();
+        inputEl.setSelectionRange(0, 99999);
+        const ok = document.execCommand('copy');
+        if (ok) {
+          showToast('คัดลอกลิงก์ดูยอดแล้ว');
+        } else {
+          showToast('แตะค้างที่ช่องลิงก์เพื่อคัดลอกได้เลยค่ะ', 'info');
+        }
+      } catch (e) {
+        showToast('แตะค้างที่ช่องลิงก์เพื่อคัดลอกได้เลยค่ะ', 'info');
+      }
+    }
+
+    function renderLogoInto(containerEl, logoDataUrl) {
+      if (!containerEl) return;
+      const src = (logoDataUrl && logoDataUrl.trim()) ? logoDataUrl.trim() : DEFAULT_LOGO_URL;
+      containerEl.innerHTML = '';
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = 'โลโก้ร้าน';
+      img.className = 'w-full h-full object-cover';
+      img.onerror = () => { containerEl.innerHTML = DEFAULT_BUNNY_SVG; };
+      containerEl.appendChild(img);
+    }
+
+    /*************************************************************************
+     * 4. Bank Account QR Payload Generator (EMVCo Tag 29 Sub-tag 04 ล็อคยอด)
+     *************************************************************************/
+    function crc16CCITT(str) {
+      let crc = 0xFFFF;
+      for (let i = 0; i < str.length; i++) {
+        crc ^= str.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) {
+          if ((crc & 0x8000) !== 0) {
+            crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
+          } else {
+            crc = (crc << 1) & 0xFFFF;
+          }
+        }
+      }
+      return crc.toString(16).toUpperCase().padStart(4, '0');
+    }
+
+    function tlv(tag, value) {
+      const len = String(value.length).padStart(2, '0');
+      return `${tag}${len}${value}`;
+    }
+
+    function generateBankAccountQRPayload(bankCode, rawAccount, amount) {
+      const code = String(bankCode || '').replace(/\D/g, '');
+      const accountDigits = String(rawAccount || '').replace(/\D/g, '');
+      if (code.length !== 3 || accountDigits.length < 10 || accountDigits.length > 15) {
+        return null;
+      }
+
+      // EMVCo Thai QR (Tag 29, Sub-tag 04 = รหัสธนาคาร 3 หลัก + เลขบัญชีธนาคาร)
+      const merchantInfo = tlv('00', 'A000000677010111') + tlv('04', code + accountDigits);
+      const amt = roundMoney(amount);
+      const hasAmount = amt > 0;
+
+      let payload = '';
+      payload += tlv('00', '01');                     // Payload Format Indicator
+      payload += tlv('01', hasAmount ? '12' : '11');  // 12 = Dynamic (ล็อคยอด), 11 = Static
+      payload += tlv('29', merchantInfo);             // Bank Account Transfer Info
+      payload += tlv('53', '764');                    // Currency: THB (764)
+      if (hasAmount) {
+        payload += tlv('54', amt.toFixed(2));         // Transaction Amount (ล็อคยอด)
+      }
+      payload += tlv('58', 'TH');                     // Country Code: TH
+      payload += '6304';                              // CRC Tag + Length
+
+      return payload + crc16CCITT(payload);
+    }
+
+    /*************************************************************************
+     * 5. Data Layer: จัดเก็บข้อมูลในเครื่อง (localStorage)
+     *************************************************************************/
+    function loadDemoDB() {
+      try {
+        const raw = localStorage.getItem(LS_DEMO_DB_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      const today = getTodayISO();
+      const initialDB = {
+        settings: { ...DEFAULT_SETTINGS },
+        bills: [
+          {
+            id: 'demo-bill-1',
+            public_token: 'demo_token_bill_001_a9f2c1',
+            customer_name: 'คุณมินนี่ (ตัวอย่าง)',
+            item_name: 'กระเป๋าสะพายรุ่นคลาสสิก',
+            full_price: 1000.00,
+            deposit_amount: 200.00,
+            opened_at: today,
+            created_at: new Date().toISOString(),
+            payments: [
+              { id: 'demo-pay-1', amount: 300.00, paid_at: today, note: 'ชำระงวดที่ 1' }
+            ]
+          },
+          {
+            id: 'demo-bill-2',
+            public_token: 'demo_token_bill_002_b7e4d9',
+            customer_name: 'คุณมินนี่ (ตัวอย่าง)',
+            item_name: 'น้ำหอมกลิ่นลาเวนเดอร์',
+            full_price: 1500.00,
+            deposit_amount: 500.00,
+            opened_at: today,
+            created_at: new Date().toISOString(),
+            payments: []
+          }
+        ]
+      };
+      localStorage.setItem(LS_DEMO_DB_KEY, JSON.stringify(initialDB));
+      return initialDB;
+    }
+
+    function saveDemoDB(db) {
+      localStorage.setItem(LS_DEMO_DB_KEY, JSON.stringify(db));
+    }
+
+    const dbApi = {
+      async getSettings() {
+        const db = loadDemoDB();
+        const merged = { ...DEFAULT_SETTINGS, ...(db.settings || {}) };
+        if (!merged.logo_data_url) merged.logo_data_url = DEFAULT_LOGO_URL;
+        return merged;
+      },
+
+      async saveSettings(payload) {
+        const db = loadDemoDB();
+        db.settings = { ...DEFAULT_SETTINGS, ...payload };
+        saveDemoDB(db);
+        return db.settings;
+      },
+
+      async listBills() {
+        const db = loadDemoDB();
+        return [...db.bills].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      },
+
+      async createBill({ customer_name, item_name, full_price, deposit_amount, opened_at }) {
+        const cleanFull = roundMoney(full_price);
+        const cleanDeposit = roundMoney(deposit_amount);
+        if (cleanFull <= 0) throw new Error('ราคาเต็มต้องมากกว่า 0 บาท');
+        if (cleanDeposit < 0 || cleanDeposit > cleanFull) throw new Error('ยอดเปิดบิลต้องอยู่ระหว่าง 0 ถึงราคาเต็ม');
+
+        const db = loadDemoDB();
+        const newBill = {
+          id: 'demo-' + Date.now(),
+          public_token: generateSecureToken(),
+          customer_name: customer_name.trim(),
+          item_name: item_name.trim(),
+          full_price: cleanFull,
+          deposit_amount: cleanDeposit,
+          opened_at,
+          created_at: new Date().toISOString(),
+          payments: []
+        };
+        db.bills.unshift(newBill);
+        saveDemoDB(db);
+        return newBill;
+      },
+
+      async recordPayment({ bill_id, amount, paid_at, note }) {
+        const cleanAmount = roundMoney(amount);
+        if (cleanAmount <= 0) throw new Error('จำนวนเงินที่รับชำระต้องมากกว่า 0 บาท');
+
+        const db = loadDemoDB();
+        const bill = db.bills.find(b => b.id === bill_id);
+        if (!bill) throw new Error('ไม่พบบิลที่ต้องการบันทึกยอด');
+        const { remaining } = computeBillNumbers(bill);
+        if (cleanAmount > remaining) {
+          throw new Error(`ยอดชำระเกินยอดคงเหลือ (คงเหลือ ${formatBaht(remaining)})`);
+        }
+        bill.payments = bill.payments || [];
+        bill.payments.push({
+          id: 'demo-pay-' + Date.now(),
+          amount: cleanAmount,
+          paid_at,
+          note: (note || '').trim(),
+          created_at: new Date().toISOString()
+        });
+        saveDemoDB(db);
+        return bill;
+      },
+
+      async getPublicBillByToken(token) {
+        const db = loadDemoDB();
+        const bill = db.bills.find(b => b.public_token === token);
+        if (!bill) return null;
+        return {
+          shop: {
+            shop_name: db.settings?.shop_name || DEFAULT_SETTINGS.shop_name,
+            shop_slogan: db.settings?.shop_slogan || DEFAULT_SETTINGS.shop_slogan,
+            logo_data_url: db.settings?.logo_data_url || DEFAULT_LOGO_URL,
+            bill_footer_text: db.settings?.bill_footer_text || DEFAULT_SETTINGS.bill_footer_text
+          },
+          bill: {
+            customer_name: bill.customer_name,
+            item_name: bill.item_name,
+            full_price: bill.full_price,
+            deposit_amount: bill.deposit_amount,
+            opened_at: bill.opened_at,
+            payments: bill.payments || []
+          }
+        };
+      }
+    };
+
+    /*************************************************************************
+     * 6. ระบบวาดรูปบิลลง Canvas & ดาวน์โหลด PNG (รองรับภาษาไทยครบ ไม่ล้น + QR)
+     *************************************************************************/
+    function wrapTextThai(ctx, text, maxWidth) {
+      const str = String(text || '').trim();
+      if (!str) return [];
+      const lines = [];
+      const paragraphs = str.split('\n');
+
+      for (const para of paragraphs) {
+        let units;
+        if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+          const seg = new Intl.Segmenter('th', { granularity: 'grapheme' });
+          units = Array.from(seg.segment(para), s => s.segment);
+        } else {
+          units = Array.from(para);
+        }
+
+        let currentLine = '';
+        for (const ch of units) {
+          const testLine = currentLine + ch;
+          if (ctx.measureText(testLine).width > maxWidth && currentLine.length > 0) {
+            lines.push(currentLine);
+            currentLine = ch === ' ' ? '' : ch;
+          } else {
+            currentLine = testLine;
+          }
+        }
+        if (currentLine) lines.push(currentLine);
+      }
+      return lines;
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function loadImageAsync(src) {
+      return new Promise((resolve) => {
+        if (!src) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    function getDefaultBunnyDataUrl() {
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(DEFAULT_BUNNY_SVG.trim());
+    }
+
+    async function renderBillCanvas(canvas, bill, settings, options = { includeQR: false, qrAmount: 0 }) {
+      if (document.fonts && document.fonts.ready) {
+        try { await document.fonts.ready; } catch (e) {}
+      }
+
+      const font = settings.bill_font_family || 'Mitr';
+      const bgColor = settings.bill_bg_color || '#F4E9FC';
+      const headerColor = settings.bill_header_color || '#64325E';
+      const W = 900;
+      const cardX = 44;
+      const cardW = W - cardX * 2;
+      const innerW = cardW - 72;
+
+      const { fullPrice, deposit, paidInstallments, remaining } = computeBillNumbers(bill);
+      const payments = Array.isArray(bill.payments) ? bill.payments : [];
+
+      const ctx = canvas.getContext('2d');
+      ctx.font = `500 28px "${font}", "Sarabun", sans-serif`;
+      const customerLines = wrapTextThai(ctx, bill.customer_name || '-', innerW - 190);
+      const itemLines = wrapTextThai(ctx, bill.item_name || '-', innerW - 190);
+
+      ctx.font = `400 23px "${font}", "Sarabun", sans-serif`;
+      const footerLines = wrapTextThai(ctx, settings.bill_footer_text || '', innerW);
+
+      const qrPayload = options.includeQR
+        ? generateBankAccountQRPayload(settings.bank_code, settings.bank_account, options.qrAmount)
+        : null;
+
+      // คำนวณความสูงรวมของรูปบิลแบบไดนามิก
+      let totalH = 44; // top margin
+      totalH += 175;   // header card
+      totalH += 26;    // gap
+      let mainCardH = 84;
+      mainCardH += Math.max(1, customerLines.length) * 38 + 22;
+      mainCardH += Math.max(1, itemLines.length) * 38 + 22;
+      mainCardH += 56; // วันที่เปิดบิล
+      mainCardH += 24; // divider
+      mainCardH += 52 * 2; // ราคาเต็ม, เปิดบิล
+      if (payments.length > 0) {
+        mainCardH += 52; // ชำระงวดสะสม
+      }
+      mainCardH += 24;
+      mainCardH += 108; // กล่องยอดคงเหลือ
+      if (payments.length > 0) {
+        mainCardH += 68 + payments.length * 46; // ประวัติการชำระ
+      }
+      if (options.includeQR) {
+        mainCardH += qrPayload ? 505 : 120;
+      }
+      if (footerLines.length > 0) {
+        mainCardH += 44 + footerLines.length * 34;
+      }
+      mainCardH += 44;
+
+      totalH += mainCardH + 48;
+
+      canvas.width = W;
+      canvas.height = totalH;
+
+      // 1) พื้นหลังหลัก
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, W, totalH);
+
+      // 2) การ์ดหัวบิล
+      const headerY = 44;
+      const headerH = 175;
+      ctx.save();
+      ctx.shadowColor = 'rgba(60, 20, 58, 0.14)';
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 8;
+      drawRoundedRect(ctx, cardX, headerY, cardW, headerH, 34);
+      ctx.fillStyle = headerColor;
+      ctx.fill();
+      ctx.restore();
+
+      // โลโก้วงกลมซ้ายในหัวบิล (fallback เป็น SVG หากติด CORS เพื่อไม่ให้ดาวน์โหลด PNG เสีย)
+      let logoImg = await loadImageAsync(settings.logo_data_url || DEFAULT_LOGO_URL);
+      if (!logoImg) {
+        logoImg = await loadImageAsync(getDefaultBunnyDataUrl());
+      }
+      const logoR = 54;
+      const logoCX = cardX + 36 + logoR;
+      const logoCY = headerY + headerH / 2;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(logoCX, logoCY, logoR, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.fillStyle = '#EDE0F7';
+      ctx.fill();
+      ctx.clip();
+      if (logoImg) {
+        const scale = Math.max((logoR * 2) / logoImg.width, (logoR * 2) / logoImg.height);
+        const dw = logoImg.width * scale;
+        const dh = logoImg.height * scale;
+        ctx.drawImage(logoImg, logoCX - dw / 2, logoCY - dh / 2, dw, dh);
+      }
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(logoCX, logoCY, logoR, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // ชื่อร้าน & สโลแกนในหัวบิล
+      const textStartX = logoCX + logoR + 28;
+      const textMaxW = cardX + cardW - textStartX - 32;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textBaseline = 'middle';
+      ctx.font = `600 40px "${font}", "Mitr", sans-serif`;
+      const shopNameLines = wrapTextThai(ctx, settings.shop_name || 'ชื่อร้าน', textMaxW);
+      ctx.fillText(shopNameLines[0] || 'ชื่อร้าน', textStartX, headerY + 68);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.88)';
+      ctx.font = `400 25px "${font}", "Sarabun", sans-serif`;
+      const sloganLines = wrapTextThai(ctx, settings.shop_slogan || '', textMaxW);
+      ctx.fillText(sloganLines[0] || '', textStartX, headerY + 116);
+
+      // 3) การ์ดเนื้อหาบิลสีขาว
+      const bodyY = headerY + headerH + 26;
+      ctx.save();
+      ctx.shadowColor = 'rgba(60, 20, 58, 0.10)';
+      ctx.shadowBlur = 26;
+      ctx.shadowOffsetY = 10;
+      drawRoundedRect(ctx, cardX, bodyY, cardW, mainCardH, 38);
+      ctx.fillStyle = '#FCF9FE';
+      ctx.fill();
+      ctx.restore();
+
+      let curY = bodyY + 52;
+      const leftX = cardX + 36;
+      const rightX = cardX + cardW - 36;
+
+      // หัวข้อบิล + แบดจ์สถานะ
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = headerColor;
+      ctx.font = `600 34px "${font}", "Mitr", sans-serif`;
+      ctx.fillText('ใบสรุปยอดผ่อนชำระ', leftX, curY);
+
+      const statusText = remaining <= 0 ? 'ปิดยอดแล้ว' : 'กำลังผ่อน';
+      ctx.font = `600 22px "${font}", "Sarabun", sans-serif`;
+      const statusW = ctx.measureText(statusText).width + 36;
+      drawRoundedRect(ctx, rightX - statusW, curY + 2, statusW, 40, 20);
+      ctx.fillStyle = remaining <= 0 ? '#DCFCE7' : '#EDE1F6';
+      ctx.fill();
+      ctx.fillStyle = remaining <= 0 ? '#166534' : headerColor;
+      ctx.textAlign = 'center';
+      ctx.fillText(statusText, rightX - statusW / 2, curY + 9);
+
+      curY += 68;
+
+      function drawWrappedRow(label, lines) {
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#7D4A77';
+        ctx.font = `500 26px "${font}", "Sarabun", sans-serif`;
+        ctx.fillText(label, leftX, curY);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#4B2246';
+        ctx.font = `600 28px "${font}", "Sarabun", sans-serif`;
+        const safeLines = lines.length ? lines : ['-'];
+        safeLines.forEach((ln, idx) => {
+          ctx.fillText(ln, rightX, curY + idx * 38);
+        });
+        curY += safeLines.length * 38 + 22;
+      }
+
+      drawWrappedRow('ชื่อลูกค้า', customerLines);
+      drawWrappedRow('รายการ', itemLines);
+
+      // วันที่เปิดบิล
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#7D4A77';
+      ctx.font = `500 26px "${font}", "Sarabun", sans-serif`;
+      ctx.fillText('วันที่เปิดบิล', leftX, curY);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#4B2246';
+      ctx.font = `600 26px "${font}", "Sarabun", sans-serif`;
+      ctx.fillText(formatThaiDate(bill.opened_at), rightX, curY);
+      curY += 56;
+
+      // เส้นประคั่น
+      ctx.save();
+      ctx.strokeStyle = '#D9C6E6';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath();
+      ctx.moveTo(leftX, curY);
+      ctx.lineTo(rightX, curY);
+      ctx.stroke();
+      ctx.restore();
+      curY += 24;
+
+      function drawAmountRow(label, amountStr, bold = false) {
+        ctx.textAlign = 'left';
+        ctx.fillStyle = bold ? '#4B2246' : '#7D4A77';
+        ctx.font = `${bold ? '600' : '500'} 26px "${font}", "Sarabun", sans-serif`;
+        ctx.fillText(label, leftX, curY);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#4B2246';
+        ctx.font = `600 28px "${font}", "Sarabun", sans-serif`;
+        ctx.fillText(amountStr, rightX, curY);
+        curY += 52;
+      }
+
+      drawAmountRow('ราคาเต็ม', formatBaht(fullPrice));
+      drawAmountRow('เปิดบิล', formatBaht(deposit));
+      if (payments.length > 0) {
+        drawAmountRow('ชำระงวดสะสม', formatBaht(paidInstallments));
+      }
+
+      curY += 12;
+
+      // กล่องยอดคงเหลือ
+      drawRoundedRect(ctx, leftX, curY, innerW, 96, 24);
+      ctx.fillStyle = '#EDE1F6';
+      ctx.fill();
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = headerColor;
+      ctx.font = `600 30px "${font}", "Mitr", sans-serif`;
+      ctx.fillText('ยอดคงเหลือ', leftX + 28, curY + 48);
+
+      ctx.textAlign = 'right';
+      ctx.font = `700 40px "${font}", "Mitr", sans-serif`;
+      ctx.fillText(formatBaht(remaining), rightX - 28, curY + 48);
+
+      ctx.textBaseline = 'top';
+      curY += 120;
+
+      // ประวัติการชำระแต่ละงวด
+      if (payments.length > 0) {
+        ctx.textAlign = 'left';
+        ctx.fillStyle = headerColor;
+        ctx.font = `600 26px "${font}", "Mitr", sans-serif`;
+        ctx.fillText(`ประวัติการชำระ (${payments.length} งวด)`, leftX, curY);
+        curY += 46;
+
+        payments.forEach((p, idx) => {
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#6D3F68';
+          ctx.font = `500 23px "${font}", "Sarabun", sans-serif`;
+          ctx.fillText(`งวดที่ ${idx + 1} • ${formatThaiDate(p.paid_at)}`, leftX + 8, curY);
+
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#15803D';
+          ctx.font = `600 24px "${font}", "Sarabun", sans-serif`;
+          ctx.fillText(`+${formatBaht(p.amount)}`, rightX - 8, curY);
+          curY += 46;
+        });
+
+        curY += 16;
+      }
+
+      // ส่วน QR Code ล็อคยอดจากเลขบัญชีธนาคาร (มี Quiet Zone สีขาวรอบ QR ให้สแกนติดง่าย)
+      if (options.includeQR) {
+        if (qrPayload && typeof window.qrcode === 'function') {
+          const qrBoxH = 480;
+          drawRoundedRect(ctx, leftX, curY, innerW, qrBoxH, 28);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fill();
+          ctx.strokeStyle = '#DECBE9';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = headerColor;
+          ctx.font = `600 26px "${font}", "Mitr", sans-serif`;
+          ctx.fillText('สแกน QR ชำระเงิน (ล็อคยอด)', W / 2, curY + 24);
+
+          const qr = window.qrcode(0, 'M');
+          qr.addData(qrPayload);
+          qr.make();
+          const count = qr.getModuleCount();
+
+          const qrDrawSize = 236;
+          const quietZone = 24;
+          const totalWhiteBox = qrDrawSize + quietZone * 2;
+          const whiteBoxX = (W - totalWhiteBox) / 2;
+          const whiteBoxY = curY + 62;
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(whiteBoxX, whiteBoxY, totalWhiteBox, totalWhiteBox);
+
+          const cellSize = qrDrawSize / count;
+          const qrStartX = whiteBoxX + quietZone;
+          const qrStartY = whiteBoxY + quietZone;
+          ctx.fillStyle = '#111111';
+          for (let r = 0; r < count; r++) {
+            for (let c = 0; c < count; c++) {
+              if (qr.isDark(r, c)) {
+                const x = Math.floor(qrStartX + c * cellSize);
+                const y = Math.floor(qrStartY + r * cellSize);
+                const w = Math.ceil(cellSize);
+                ctx.fillRect(x, y, w, w);
+              }
+            }
+          }
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = headerColor;
+          ctx.font = `700 32px "${font}", "Mitr", sans-serif`;
+          ctx.fillText(`ยอดเรียกเก็บ ${formatBaht(options.qrAmount)}`, W / 2, whiteBoxY + totalWhiteBox + 10);
+
+          const bankLabel = THAI_BANKS[settings.bank_code] || 'บัญชีธนาคาร';
+          const cleanAcc = String(settings.bank_account || '').replace(/\D/g, '');
+          ctx.fillStyle = '#4B2246';
+          ctx.font = `600 22px "${font}", "Sarabun", sans-serif`;
+          ctx.fillText(`${bankLabel} • ${cleanAcc}`, W / 2, whiteBoxY + totalWhiteBox + 52);
+
+          if (settings.promptpay_name) {
+            ctx.fillStyle = '#6D3F68';
+            ctx.font = `500 21px "${font}", "Sarabun", sans-serif`;
+            ctx.fillText(`ชื่อบัญชี: ${settings.promptpay_name}`, W / 2, whiteBoxY + totalWhiteBox + 86);
+          }
+
+          curY += qrBoxH + 24;
+        } else {
+          drawRoundedRect(ctx, leftX, curY, innerW, 92, 20);
+          ctx.fillStyle = '#FFF1F2';
+          ctx.fill();
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#BE123C';
+          ctx.font = `600 23px "${font}", "Sarabun", sans-serif`;
+          ctx.fillText('กรุณาตั้งค่าธนาคารและเลขบัญชีธนาคาร และระบุยอดเรียกเก็บให้ถูกต้อง', W / 2, curY + 34);
+          curY += 116;
+        }
+      }
+
+      // ข้อความท้ายบิล
+      if (footerLines.length > 0) {
+        curY += 14;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#7D4A77';
+        ctx.font = `400 23px "${font}", "Sarabun", sans-serif`;
+        footerLines.forEach((ln, idx) => {
+          ctx.fillText(ln, W / 2, curY + idx * 34);
+        });
+      }
+    }
+
+    function downloadCanvasAsPng(canvas, filename) {
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = canvas.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+
+    /*************************************************************************
+     * 7. การควบคุมหน้าจอ (Navigation & UI Rendering)
+     *************************************************************************/
+    function applyShopBranding() {
+      document.getElementById('header-shop-name').textContent = state.settings.shop_name || 'ชื่อร้าน';
+      document.getElementById('header-shop-slogan').textContent = state.settings.shop_slogan || 'สโลแกนร้าน';
+      renderLogoInto(document.getElementById('header-logo-container'), state.settings.logo_data_url);
+      renderLogoInto(document.getElementById('settings-logo-preview'), state.settings.logo_data_url);
+    }
+
+    function showAdminSubView(viewName) {
+      const views = ['view-create-bill', 'view-customers', 'view-bill-detail', 'view-settings'];
+      views.forEach(id => document.getElementById(id).classList.add('hidden'));
+      document.getElementById(`view-${viewName}`).classList.remove('hidden');
+      document.getElementById('admin-menu-dropdown').classList.add('hidden');
+
+      if (viewName === 'customers') {
+        refreshBillsList();
+      } else if (viewName === 'settings') {
+        populateSettingsForm();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // คำนวณกล่อง "ยอดคงเหลือ" ทันทีที่กรอกราคาเต็มหรือยอดเปิดบิล
+    function updateInitialInstallmentPreview() {
+      const fullVal = parseFloat(document.getElementById('input-full-price').value) || 0;
+      const depVal = parseFloat(document.getElementById('input-deposit-amount').value) || 0;
+      const diff = roundMoney(fullVal - depVal);
+      const displayEl = document.getElementById('display-initial-installment');
+      const errEl = document.getElementById('create-bill-error');
+
+      if (diff < 0) {
+        displayEl.textContent = formatBaht(0);
+        errEl.textContent = 'ยอดเปิดบิลต้องไม่มากกว่าราคาเต็ม';
+        errEl.classList.remove('hidden');
+      } else {
+        displayEl.textContent = formatBaht(diff);
+        errEl.classList.add('hidden');
+      }
+    }
+
+    async function refreshBillsList() {
+      const container = document.getElementById('bills-list-container');
+      container.innerHTML = '<p class="text-center text-sm text-plumSoft py-8">กำลังโหลดรายชื่อลูกค้า...</p>';
+      try {
+        state.bills = await dbApi.listBills();
+        renderFilteredBills();
+      } catch (err) {
+        console.error(err);
+        container.innerHTML = `<p class="text-center text-sm text-rose-600 py-6">โหลดข้อมูลไม่สำเร็จ: ${err.message}</p>`;
+      }
+    }
+
+    function renderFilteredBills() {
+      const query = (document.getElementById('input-search-bills').value || '').trim().toLowerCase();
+      const filtered = state.bills.filter(b => {
+        if (!query) return true;
+        return (b.customer_name || '').toLowerCase().includes(query) ||
+               (b.item_name || '').toLowerCase().includes(query);
+      });
+
+      document.getElementById('customers-count-badge').textContent = `${filtered.length} บิล`;
+      const container = document.getElementById('bills-list-container');
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 px-4 rounded-2xl bg-milk/40 border border-dashed border-lavenderBorder">
+            <p class="font-heading text-plumDark">ยังไม่มีรายการบิลที่ตรงกับคำค้นหา</p>
+            <p class="text-xs text-plumSoft mt-1">ลองค้นหาด้วยชื่ออื่น หรือไปที่เมนู “เปิดบิล” เพื่อสร้างบิลใหม่</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = '';
+      filtered.forEach(bill => {
+        const { remaining, fullPrice } = computeBillNumbers(bill);
+        const isPaidOff = remaining <= 0;
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'w-full text-left bg-white hover:bg-milk/40 rounded-2xl p-4 border border-lavenderBorder/80 transition active:scale-[0.99] flex items-center justify-between gap-3';
+        card.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 mb-0.5">
+              <span class="font-heading text-base font-medium text-plumDark truncate">${escapeHtml(bill.customer_name)}</span>
+              <span class="flex-shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full ${isPaidOff ? 'bg-emerald-100 text-emerald-700' : 'bg-lavenderBox text-plumDark'}">
+                ${isPaidOff ? 'ปิดยอดแล้ว' : 'กำลังผ่อน'}
+              </span>
+            </div>
+            <p class="text-xs text-plumSoft truncate">${escapeHtml(bill.item_name)}</p>
+            <p class="text-[11px] text-plumSoft/80 mt-1">เปิดบิล ${formatThaiDate(bill.opened_at)} • ราคาเต็ม ${formatBaht(fullPrice)}</p>
+          </div>
+          <div class="text-right flex-shrink-0">
+            <p class="text-[11px] text-plumSoft">คงเหลือ</p>
+            <p class="font-heading text-lg font-semibold ${isPaidOff ? 'text-emerald-600' : 'text-plumDark'}">${formatBaht(remaining)}</p>
+          </div>
+        `;
+        card.addEventListener('click', () => openBillDetail(bill));
+        container.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function openBillDetail(bill) {
+      state.activeDetailBill = bill;
+      const { fullPrice, deposit, paidInstallments, remaining } = computeBillNumbers(bill);
+      const isPaidOff = remaining <= 0;
+
+      const badge = document.getElementById('detail-status-badge');
+      badge.textContent = isPaidOff ? 'ปิดยอดเรียบร้อย' : 'กำลังผ่อนชำระ';
+      badge.className = `inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full mb-1.5 ${isPaidOff ? 'bg-emerald-100 text-emerald-700' : 'bg-lavenderBox text-plumDark'}`;
+
+      document.getElementById('detail-customer-name').textContent = bill.customer_name;
+      document.getElementById('detail-item-name').textContent = bill.item_name;
+      document.getElementById('detail-opened-at').textContent = formatThaiDate(bill.opened_at);
+      document.getElementById('detail-full-price').textContent = formatBaht(fullPrice);
+      document.getElementById('detail-deposit-amount').textContent = formatBaht(deposit);
+      document.getElementById('detail-paid-summary').textContent = `ชำระงวดสะสม ${formatBaht(paidInstallments)}`;
+      document.getElementById('detail-remaining-balance').textContent = formatBaht(remaining);
+
+      // ลิงก์ดูยอดเฉพาะบิลนี้
+      const shareUrl = buildCustomerShareUrl(bill.public_token);
+      document.getElementById('detail-customer-link-input').value = shareUrl;
+      document.getElementById('detail-customer-link-preview').href = shareUrl;
+
+      // ฟอร์มเพิ่มงวด
+      document.getElementById('payment-amount').value = '';
+      document.getElementById('payment-amount').max = remaining;
+      document.getElementById('payment-date').value = getTodayISO();
+      document.getElementById('payment-note').value = '';
+      document.getElementById('payment-error').classList.add('hidden');
+      document.getElementById('add-payment-card').classList.toggle('hidden', isPaidOff);
+
+      // รายการประวัติการชำระ
+      const listEl = document.getElementById('detail-payments-list');
+      const payments = Array.isArray(bill.payments) ? bill.payments : [];
+      if (payments.length === 0) {
+        listEl.innerHTML = '<p class="text-sm text-plumSoft text-center py-4 bg-milk/40 rounded-2xl">ยังไม่มีประวัติการชำระงวดเพิ่มเติม</p>';
+      } else {
+        listEl.innerHTML = payments.map((p, idx) => `
+          <div class="flex items-center justify-between gap-2 bg-white border border-lavenderBorder/70 rounded-2xl px-4 py-3">
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-plumDark">งวดที่ ${idx + 1} • ${formatThaiDate(p.paid_at)}</p>
+              ${p.note ? `<p class="text-xs text-plumSoft truncate">${escapeHtml(p.note)}</p>` : ''}
+            </div>
+            <span class="font-heading text-base font-semibold text-emerald-700 flex-shrink-0">+${formatBaht(p.amount)}</span>
+          </div>
+        `).join('');
+      }
+
+      showAdminSubView('bill-detail');
+    }
+
+    // ตั้งค่าร้าน & ตัวอย่างบิลแบบเรียลไทม์
+    function populateSettingsForm() {
+      const s = state.settings;
+      document.getElementById('setting-shop-name').value = s.shop_name || '';
+      document.getElementById('setting-shop-slogan').value = s.shop_slogan || '';
+      document.getElementById('setting-bank-code').value = s.bank_code || '004';
+      document.getElementById('setting-bank-account').value = s.bank_account || '';
+      document.getElementById('setting-promptpay-name').value = s.promptpay_name || '';
+      document.getElementById('setting-bg-color').value = s.bill_bg_color || '#F4E9FC';
+      document.getElementById('label-bg-color').textContent = (s.bill_bg_color || '#F4E9FC').toUpperCase();
+      document.getElementById('setting-header-color').value = s.bill_header_color || '#64325E';
+      document.getElementById('label-header-color').textContent = (s.bill_header_color || '#64325E').toUpperCase();
+      document.getElementById('setting-font-family').value = s.bill_font_family || 'Mitr';
+      document.getElementById('setting-footer-text').value = s.bill_footer_text || '';
+      renderLogoInto(document.getElementById('settings-logo-preview'), s.logo_data_url);
+      updateSettingsBillPreview();
+    }
+
+    function getDraftSettingsFromForm() {
+      return {
+        shop_name: document.getElementById('setting-shop-name').value.trim() || 'ชื่อร้าน',
+        shop_slogan: document.getElementById('setting-shop-slogan').value.trim(),
+        logo_data_url: state.settings.logo_data_url || DEFAULT_LOGO_URL,
+        bank_code: document.getElementById('setting-bank-code').value || '004',
+        bank_account: document.getElementById('setting-bank-account').value.trim(),
+        promptpay_name: document.getElementById('setting-promptpay-name').value.trim(),
+        bill_bg_color: document.getElementById('setting-bg-color').value,
+        bill_header_color: document.getElementById('setting-header-color').value,
+        bill_font_family: document.getElementById('setting-font-family').value,
+        bill_footer_text: document.getElementById('setting-footer-text').value.trim()
+      };
+    }
+
+    async function updateSettingsBillPreview() {
+      const draft = getDraftSettingsFromForm();
+      const sampleBill = {
+        customer_name: 'คุณมินนี่ (ตัวอย่าง)',
+        item_name: 'กระเป๋าสะพายสีม่วงนม',
+        full_price: 1000,
+        deposit_amount: 200,
+        opened_at: getTodayISO(),
+        payments: [{ amount: 300, paid_at: getTodayISO() }]
+      };
+      const canvas = document.getElementById('settings-bill-preview-canvas');
+      await renderBillCanvas(canvas, sampleBill, draft, { includeQR: false, qrAmount: 0 });
+    }
+
+    // Modal ดาวน์โหลดบิล
+    function openDownloadModal(bill) {
+      if (!bill) return;
+      state.downloadTargetBill = bill;
+      state.downloadMode = 'info';
+
+      const { remaining } = computeBillNumbers(bill);
+      document.getElementById('input-qr-charge-amount').value = remaining > 0 ? remaining.toFixed(2) : '';
+      updateDownloadModeUI();
+      document.getElementById('modal-download-bill').classList.remove('hidden');
+    }
+
+    async function updateDownloadModeUI() {
+      const isQR = state.downloadMode === 'qr';
+      const btnInfo = document.getElementById('mode-btn-info-only');
+      const btnQR = document.getElementById('mode-btn-with-qr');
+      const qrSection = document.getElementById('qr-amount-section');
+      const warnNoPP = document.getElementById('qr-warning-no-promptpay');
+
+      btnInfo.className = isQR
+        ? 'py-3 px-3 rounded-2xl border-2 border-lavenderBorder bg-white text-plumSoft font-heading text-sm font-medium transition'
+        : 'py-3 px-3 rounded-2xl border-2 border-plum bg-lavenderBox text-plumDark font-heading text-sm font-medium transition';
+
+      btnQR.className = isQR
+        ? 'py-3 px-3 rounded-2xl border-2 border-plum bg-lavenderBox text-plumDark font-heading text-sm font-medium transition'
+        : 'py-3 px-3 rounded-2xl border-2 border-lavenderBorder bg-white text-plumSoft font-heading text-sm font-medium transition';
+
+      qrSection.classList.toggle('hidden', !isQR);
+
+      const bankCode = String(state.settings.bank_code || '').replace(/\D/g, '');
+      const accDigits = String(state.settings.bank_account || '').replace(/\D/g, '');
+      const validBankAcc = bankCode.length === 3 && accDigits.length >= 10 && accDigits.length <= 15;
+      warnNoPP.classList.toggle('hidden', !isQR || validBankAcc);
+
+      const chargeAmt = parseFloat(document.getElementById('input-qr-charge-amount').value) || 0;
+      const canvas = document.getElementById('download-bill-preview-canvas');
+      await renderBillCanvas(canvas, state.downloadTargetBill, state.settings, {
+        includeQR: isQR,
+        qrAmount: chargeAmt
+      });
+    }
+
+    /*************************************************************************
+     * 8. หน้าลูกค้าดูยอดผ่าน Token (?token=...)
+     *************************************************************************/
+    async function initCustomerPublicView(token) {
+      document.getElementById('admin-layout').classList.add('hidden');
+      document.getElementById('view-customer-public').classList.remove('hidden');
+      document.getElementById('pub-loading').classList.remove('hidden');
+      document.getElementById('pub-error').classList.add('hidden');
+      document.getElementById('pub-content').classList.add('hidden');
+
+      try {
+        const result = await dbApi.getPublicBillByToken(token);
+        document.getElementById('pub-loading').classList.add('hidden');
+        if (!result || !result.bill) {
+          document.getElementById('pub-error').classList.remove('hidden');
+          return;
+        }
+
+        const shop = result.shop || DEFAULT_SETTINGS;
+        const bill = result.bill;
+        const { fullPrice, deposit, paidInstallments, remaining } = computeBillNumbers(bill);
+        const isPaidOff = remaining <= 0;
+
+        document.getElementById('pub-shop-name').textContent = shop.shop_name || 'สมุดบิลผ่อน';
+        document.getElementById('pub-shop-slogan').textContent = shop.shop_slogan || '';
+        renderLogoInto(document.getElementById('pub-logo-container'), shop.logo_data_url);
+
+        const badge = document.getElementById('pub-status-badge');
+        badge.textContent = isPaidOff ? 'ปิดยอดแล้ว' : 'กำลังผ่อนชำระ';
+        badge.className = `text-xs font-semibold px-3 py-1 rounded-full ${isPaidOff ? 'bg-emerald-100 text-emerald-700' : 'bg-lavenderBox text-plumDark'}`;
+
+        document.getElementById('pub-customer-name').textContent = bill.customer_name;
+        document.getElementById('pub-item-name').textContent = bill.item_name;
+        document.getElementById('pub-opened-at').textContent = formatThaiDate(bill.opened_at);
+        document.getElementById('pub-full-price').textContent = formatBaht(fullPrice);
+        document.getElementById('pub-deposit-amount').textContent = formatBaht(deposit);
+        document.getElementById('pub-paid-total').textContent = `ชำระงวดสะสม ${formatBaht(paidInstallments)}`;
+        document.getElementById('pub-remaining-balance').textContent = formatBaht(remaining);
+        document.getElementById('pub-footer-text').textContent = shop.bill_footer_text || '';
+
+        const payList = document.getElementById('pub-payments-list');
+        const payments = Array.isArray(bill.payments) ? bill.payments : [];
+        if (payments.length === 0) {
+          payList.innerHTML = '<p class="text-sm text-plumSoft text-center py-4 bg-milk/40 rounded-2xl">ยังไม่มีประวัติการชำระงวดเพิ่มเติม</p>';
+        } else {
+          payList.innerHTML = payments.map((p, idx) => `
+            <div class="flex items-center justify-between gap-2 bg-milk/40 rounded-2xl px-4 py-3">
+              <div>
+                <p class="text-sm font-bold text-plumDark">งวดที่ ${idx + 1} • ${formatThaiDate(p.paid_at)}</p>
+                ${p.note ? `<p class="text-xs text-plumSoft">${escapeHtml(p.note)}</p>` : ''}
+              </div>
+              <span class="font-heading text-base font-semibold text-emerald-700">+${formatBaht(p.amount)}</span>
+            </div>
+          `).join('');
+        }
+
+        document.getElementById('pub-content').classList.remove('hidden');
+      } catch (err) {
+        console.error(err);
+        document.getElementById('pub-loading').classList.add('hidden');
+        document.getElementById('pub-error').classList.remove('hidden');
+      }
+    }
+
+    /*************************************************************************
+     * 9. เริ่มต้นระบบแอดมิน & Event Listeners
+     *************************************************************************/
+    async function enterAdminArea() {
+      document.getElementById('view-customer-public').classList.add('hidden');
+      document.getElementById('admin-layout').classList.remove('hidden');
+      document.getElementById('admin-layout').classList.add('flex');
+
+      try {
+        state.settings = await dbApi.getSettings();
+      } catch (err) {
+        console.error(err);
+      }
+      applyShopBranding();
+      document.getElementById('input-opened-at').value = getTodayISO();
+      updateInitialInstallmentPreview();
+      showAdminSubView('create-bill');
+    }
+
+    function bindEvents() {
+      // เปิด/ปิดเมนูวงกลมด้านขวา
+      document.getElementById('btn-menu-toggle').addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.getElementById('admin-menu-dropdown').classList.toggle('hidden');
+      });
+      document.addEventListener('click', (e) => {
+        const menu = document.getElementById('admin-menu-dropdown');
+        if (!menu.classList.contains('hidden') && !menu.contains(e.target)) {
+          menu.classList.add('hidden');
+        }
+      });
+
+      // ปุ่มเมนูแต่ละหน้า
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.addEventListener('click', () => showAdminSubView(btn.dataset.nav));
+      });
+
+      // คำนวณยอดคงเหลือแบบเรียลไทม์
+      document.getElementById('input-full-price').addEventListener('input', updateInitialInstallmentPreview);
+      document.getElementById('input-deposit-amount').addEventListener('input', updateInitialInstallmentPreview);
+
+      // บันทึกบิลใหม่ (ป้องกันการกดซ้ำระหว่างรอผล)
+      document.getElementById('create-bill-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (state.isSubmittingBill) return;
+
+        const customerName = document.getElementById('input-customer-name').value.trim();
+        const itemName = document.getElementById('input-item-name').value.trim();
+        const fullPrice = parseFloat(document.getElementById('input-full-price').value);
+        const depositRaw = document.getElementById('input-deposit-amount').value;
+        const depositAmount = depositRaw === '' ? 0 : parseFloat(depositRaw);
+        const openedAt = document.getElementById('input-opened-at').value;
+        const errEl = document.getElementById('create-bill-error');
+
+        errEl.classList.add('hidden');
+
+        if (!customerName || !itemName || !openedAt) {
+          errEl.textContent = 'กรุณากรอกชื่อลูกค้า รายการ และวันที่เปิดบิลให้ครบถ้วน';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (!Number.isFinite(fullPrice) || fullPrice <= 0) {
+          errEl.textContent = 'กรุณากรอกราคาเต็มให้ถูกต้อง (ต้องมากกว่า 0 บาท)';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (!Number.isFinite(depositAmount) || depositAmount < 0 || depositAmount > fullPrice) {
+          errEl.textContent = 'ยอดเปิดบิลต้องอยู่ระหว่าง 0 ถึงราคาเต็ม';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        state.isSubmittingBill = true;
+        const btn = document.getElementById('btn-save-bill');
+        btn.disabled = true;
+        btn.innerHTML = '<span>กำลังบันทึกบิล...</span>';
+
+        try {
+          const saved = await dbApi.createBill({
+            customer_name: customerName,
+            item_name: itemName,
+            full_price: fullPrice,
+            deposit_amount: depositAmount,
+            opened_at: openedAt
+          });
+          state.lastSavedBill = saved;
+          document.getElementById('btn-main-download-bill').disabled = false;
+          document.getElementById('saved-bill-quick-actions').classList.remove('hidden');
+          document.getElementById('btn-reset-bill-form').classList.remove('hidden');
+          showToast('บันทึกบิลสำเร็จ! กด “ดาวน์โหลดบิล” ด้านล่างได้เลย');
+        } catch (err) {
+          console.error(err);
+          errEl.textContent = err.message || 'เกิดข้อผิดพลาดในการบันทึกบิล';
+          errEl.classList.remove('hidden');
+          showToast('บันทึกบิลไม่สำเร็จ', 'error');
+        } finally {
+          state.isSubmittingBill = false;
+          btn.disabled = false;
+          btn.innerHTML = '<span>บันทึกบิล</span>';
+        }
+      });
+
+      // ล้างฟอร์มเพื่อเปิดบิลใหม่
+      document.getElementById('btn-reset-bill-form').addEventListener('click', () => {
+        document.getElementById('create-bill-form').reset();
+        document.getElementById('input-opened-at').value = getTodayISO();
+        state.lastSavedBill = null;
+        document.getElementById('btn-main-download-bill').disabled = true;
+        document.getElementById('saved-bill-quick-actions').classList.add('hidden');
+        document.getElementById('btn-reset-bill-form').classList.add('hidden');
+        updateInitialInstallmentPreview();
+      });
+
+      // เปิดหน้ารายละเอียดของบิลที่เพิ่งบันทึก
+      document.getElementById('btn-open-saved-detail').addEventListener('click', () => {
+        if (state.lastSavedBill) openBillDetail(state.lastSavedBill);
+      });
+
+      // ปุ่มสีม่วงพลัม "ดาวน์โหลดบิล" ใต้การ์ด
+      document.getElementById('btn-main-download-bill').addEventListener('click', () => {
+        if (state.lastSavedBill) openDownloadModal(state.lastSavedBill);
+      });
+
+      // ค้นหารายชื่อลูกค้า
+      document.getElementById('input-search-bills').addEventListener('input', renderFilteredBills);
+
+      // ปุ่มในหน้ารายละเอียดบิล
+      document.getElementById('btn-back-to-customers').addEventListener('click', () => showAdminSubView('customers'));
+      document.getElementById('btn-detail-download-bill').addEventListener('click', () => {
+        if (state.activeDetailBill) openDownloadModal(state.activeDetailBill);
+      });
+      document.getElementById('btn-copy-customer-link').addEventListener('click', () => {
+        copyInputValue(document.getElementById('detail-customer-link-input'));
+      });
+
+      // บันทึกยอดชำระงวดเพิ่ม
+      document.getElementById('add-payment-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (state.isSubmittingPayment || !state.activeDetailBill) return;
+
+        const amount = parseFloat(document.getElementById('payment-amount').value);
+        const paidAt = document.getElementById('payment-date').value;
+        const note = document.getElementById('payment-note').value;
+        const errEl = document.getElementById('payment-error');
+        errEl.classList.add('hidden');
+
+        const { remaining } = computeBillNumbers(state.activeDetailBill);
+        if (!Number.isFinite(amount) || amount <= 0) {
+          errEl.textContent = 'กรุณากรอกจำนวนเงินที่รับชำระให้ถูกต้อง';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (amount > remaining) {
+          errEl.textContent = `ยอดชำระต้องไม่เกินยอดคงเหลือ (${formatBaht(remaining)})`;
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (!paidAt) {
+          errEl.textContent = 'กรุณาเลือกวันที่รับชำระ';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        state.isSubmittingPayment = true;
+        const btn = document.getElementById('btn-save-payment');
+        btn.disabled = true;
+        btn.textContent = 'กำลังบันทึกยอดชำระ...';
+
+        try {
+          const updatedBill = await dbApi.recordPayment({
+            bill_id: state.activeDetailBill.id,
+            amount,
+            paid_at: paidAt,
+            note
+          });
+          showToast(`บันทึกยอดชำระ ${formatBaht(amount)} เรียบร้อย`);
+          openBillDetail(updatedBill);
+        } catch (err) {
+          console.error(err);
+          errEl.textContent = err.message || 'บันทึกยอดชำระไม่สำเร็จ';
+          errEl.classList.remove('hidden');
+          showToast('บันทึกยอดชำระไม่สำเร็จ', 'error');
+        } finally {
+          state.isSubmittingPayment = false;
+          btn.disabled = false;
+          btn.textContent = 'บันทึกยอดชำระ';
+        }
+      });
+
+      // หน้าตั้งค่าร้าน & ตัวอย่างบิล
+      ['setting-shop-name', 'setting-shop-slogan', 'setting-bank-code', 'setting-bank-account', 'setting-promptpay-name',
+       'setting-bg-color', 'setting-header-color', 'setting-font-family', 'setting-footer-text'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', () => {
+          document.getElementById('label-bg-color').textContent = document.getElementById('setting-bg-color').value.toUpperCase();
+          document.getElementById('label-header-color').textContent = document.getElementById('setting-header-color').value.toUpperCase();
+          updateSettingsBillPreview();
+        });
+        el.addEventListener('change', updateSettingsBillPreview);
+      });
+
+      // อัปโหลดโลโก้และย่อขนาดให้พอดี
+      document.getElementById('setting-logo-file').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas');
+            const size = 256;
+            c.width = size;
+            c.height = size;
+            const cx = c.getContext('2d');
+            const scale = Math.max(size / img.width, size / img.height);
+            const dw = img.width * scale;
+            const dh = img.height * scale;
+            cx.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh);
+            state.settings.logo_data_url = c.toDataURL('image/png');
+            renderLogoInto(document.getElementById('settings-logo-preview'), state.settings.logo_data_url);
+            updateSettingsBillPreview();
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('btn-reset-logo').addEventListener('click', () => {
+        state.settings.logo_data_url = DEFAULT_LOGO_URL;
+        renderLogoInto(document.getElementById('settings-logo-preview'), DEFAULT_LOGO_URL);
+        updateSettingsBillPreview();
+      });
+
+      document.getElementById('settings-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btn-save-settings');
+        btn.disabled = true;
+        btn.textContent = 'กำลังบันทึก...';
+        try {
+          const draft = getDraftSettingsFromForm();
+          state.settings = await dbApi.saveSettings(draft);
+          applyShopBranding();
+          showToast('บันทึกการตั้งค่าร้านและแบบบิลเรียบร้อย');
+        } catch (err) {
+          console.error(err);
+          showToast(err.message || 'บันทึกการตั้งค่าไม่สำเร็จ', 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'บันทึกการตั้งค่าร้านและแบบบิล';
+        }
+      });
+
+      // Modal ดาวน์โหลดบิล
+      document.getElementById('btn-close-download-modal').addEventListener('click', () => {
+        document.getElementById('modal-download-bill').classList.add('hidden');
+      });
+      document.getElementById('mode-btn-info-only').addEventListener('click', () => {
+        state.downloadMode = 'info';
+        updateDownloadModeUI();
+      });
+      document.getElementById('mode-btn-with-qr').addEventListener('click', () => {
+        state.downloadMode = 'qr';
+        updateDownloadModeUI();
+      });
+      document.getElementById('input-qr-charge-amount').addEventListener('input', updateDownloadModeUI);
+
+      document.getElementById('btn-confirm-download-png').addEventListener('click', async () => {
+        if (!state.downloadTargetBill) return;
+        const isQR = state.downloadMode === 'qr';
+        const chargeAmt = parseFloat(document.getElementById('input-qr-charge-amount').value) || 0;
+
+        if (isQR) {
+          const payload = generateBankAccountQRPayload(state.settings.bank_code, state.settings.bank_account, chargeAmt);
+          if (!payload) {
+            showToast('กรุณาตั้งค่าธนาคารและเลขบัญชีธนาคาร (10–15 หลัก) ให้ถูกต้อง', 'error');
+            return;
+          }
+          if (chargeAmt <= 0) {
+            showToast('กรุณากรอกจำนวนเงินที่จะเรียกเก็บมากกว่า 0 บาท', 'error');
+            return;
+          }
+        }
+
+        const canvas = document.getElementById('download-bill-preview-canvas');
+        await renderBillCanvas(canvas, state.downloadTargetBill, state.settings, {
+          includeQR: isQR,
+          qrAmount: chargeAmt
+        });
+
+        const safeName = (state.downloadTargetBill.customer_name || 'customer').replace(/[^\u0E00-\u0E7Fa-zA-Z0-9_-]/g, '_');
+        const suffix = isQR ? `QR-${chargeAmt.toFixed(0)}` : 'info';
+        try {
+          downloadCanvasAsPng(canvas, `bill-${safeName}-${suffix}.png`);
+          showToast('ดาวน์โหลดรูปบิล PNG เรียบร้อย');
+        } catch (err) {
+          console.error(err);
+          showToast('ไม่สามารถบันทึก PNG ได้ (ลองอัปโหลดรูปโลโก้จากเครื่องแทนลิงก์ภายนอก)', 'error');
+        }
+      });
+    }
+
+    /*************************************************************************
+     * 10. จุดเริ่มต้นของแอปพลิเคชัน (Bootstrap)
+     *************************************************************************/
+    window.addEventListener('DOMContentLoaded', async () => {
+      bindEvents();
+
+      // ตรวจว่าเปิดผ่านลิงก์ดูยอดของลูกค้า (?token=...) หรือไม่
+      const params = new URLSearchParams(window.location.search);
+      const publicToken = params.get('token');
+      if (publicToken) {
+        await initCustomerPublicView(publicToken);
+        return;
+      }
+
+      // เข้าหน้าแอดมินทันทีโดยใช้ข้อมูลในเครื่อง
+      await enterAdminArea();
+    });
+  </script>
+</body>
+</html>
